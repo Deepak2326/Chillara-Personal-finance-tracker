@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+venv/
+.venv/
+env/
+
+# Environment variables — NEVER commit these
+.env
+firebase-service-account.json
+*.json.key
+
+# Database
+*.db
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Alembic (keep migrations but ignore generated files)
+# app/db/migrations/versions/ is committed — they are your schema history
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db

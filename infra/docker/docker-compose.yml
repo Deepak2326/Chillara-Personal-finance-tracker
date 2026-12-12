@@ -1,0 +1,64 @@
+# docker-compose.yml — Local development environment.
+#
+# This file starts the entire backend stack on your laptop with one command:
+#   docker-compose up
+#
+# It starts:
+#   - PostgreSQL database (port 5432)
+#   - FastAPI backend (port 8000)
+#
+# Prerequisites: Docker Desktop must be installed and running.
+
+version: "3.9"
+
+services:
+  # ── PostgreSQL Database ─────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: chillara_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chillara_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infra/docker/.env}
+      POSTGRES_DB: chillara_db
+    ports:
+      - "5432:5432"       # Access from your laptop at localhost:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # Persist data between restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chillara_user -d chillara_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── FastAPI Backend ──────────────────────────────────────────────────────────
+  api:
+    build:
+      context: ../../          # Build from monorepo root
+      dockerfile: infra/docker/Dockerfile.backend
+    container_name: chillara_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # Override settings for local Docker development
+      APP_ENV: development
+      DEBUG: "true"
+      DATABASE_URL: postgresql+asyncpg://chillara_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infra/docker/.env}@db:5432/chillara_db
+      DATABASE_URL_SYNC: postgresql://chillara_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infra/docker/.env}@db:5432/chillara_db
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in infra/docker/.env}
+      ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:8081"
+    volumes:
+      # Mount backend code so changes reflect without rebuilding
+      - ../../backend:/app
+      # Mount the Firebase service account if present
+      - ../../backend/firebase-service-account.json:/app/firebase-service-account.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# ── Persistent Volumes ────────────────────────────────────────────────────────
+volumes:
+  postgres_data:
+    driver: local

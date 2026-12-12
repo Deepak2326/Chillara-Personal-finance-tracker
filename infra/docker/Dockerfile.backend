@@ -1,0 +1,53 @@
+# Dockerfile.backend — Builds the FastAPI backend into a Docker container.
+#
+# Docker packages the app and all its dependencies into one portable image.
+# The same image runs on your laptop, in staging, and in production on GCP.
+#
+# Build command:  docker build -f infra/docker/Dockerfile.backend -t chillara-api .
+# Run command:    docker run -p 8000:8000 --env-file backend/.env chillara-api
+
+# ── Stage 1: Builder ──────────────────────────────────────────────────────────
+# Uses a Python image to install dependencies.
+# We separate this from the final stage so the final image is smaller.
+FROM python:3.12-slim AS builder
+
+WORKDIR /app
+
+# Install build dependencies (needed to compile some Python packages)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy only requirements first — Docker caches this layer.
+# If requirements.txt hasn't changed, this layer is reused (faster builds).
+COPY backend/requirements.txt .
+
+RUN pip install --upgrade pip && \
+    pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+# ── Stage 2: Final Image ──────────────────────────────────────────────────────
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Copy installed packages from builder
+COPY --from=builder /install /usr/local
+
+# Copy application code
+COPY backend/ .
+
+# Create a non-root user for security (never run as root in production)
+RUN useradd -m -u 1000 chillara && chown -R chillara:chillara /app
+USER chillara
+
+# Expose the port the app runs on
+EXPOSE 8000
+
+# Health check — GCP Cloud Run uses this to know the container is ready
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD python -c "import httpx; httpx.get('http://localhost:8000/health').raise_for_status()"
+
+# Start the server
+# --workers 1 is intentional for Cloud Run (it scales by adding containers, not workers)
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

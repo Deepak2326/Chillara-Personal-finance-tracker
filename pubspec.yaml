@@ -1,0 +1,71 @@
+name: chillara
+description: "Chillara — Know where your money goes."
+publish_to: "none"
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Navigation
+  go_router: ^14.0.0
+
+  # State management
+  flutter_riverpod: ^2.6.1
+
+  # Local database (SQLite offline storage)
+  drift: ^2.18.0
+  drift_flutter: ^0.2.0
+
+  # Secure storage (tokens, sensitive data)
+  flutter_secure_storage: ^9.2.2
+
+  # Firebase (Authentication + cloud storage)
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.0
+  cloud_firestore: ^5.4.4
+
+  # HTTP client (talks to our FastAPI backend)
+  dio: ^5.4.3+1
+
+  # Icons
+  cupertino_icons: ^1.0.8
+  lucide_icons: ^0.257.0
+
+  # Utilities
+  intl: ^0.19.0
+  uuid: ^4.4.0
+  equatable: ^2.0.5
+  
+  # Image handling
+  cached_network_image: ^3.3.1
+  
+  # Date/time pickers
+  flutter_datetime_picker_plus: ^2.2.0
+  
+  # UI components
+  shimmer: ^3.0.0
+  
+  # Phone authentication
+  pinput: ^5.0.0
+
+  # Preferences (theme, first launch flag)
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  drift_dev: ^2.18.0
+  build_runner: ^2.4.12
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - mobile/assets/images/
+    - mobile/assets/icons/
